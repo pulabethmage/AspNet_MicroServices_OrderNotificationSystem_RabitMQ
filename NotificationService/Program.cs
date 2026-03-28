@@ -3,6 +3,8 @@ using NotificationService;
 
 var builder = Host.CreateApplicationBuilder(args);
 
+builder.Services.AddHttpClient("OrderService"); 
+
 builder.Services.AddMassTransit(x =>
 {
     x.AddConsumer<OrderPlacedConsumer>(); // register our consumer

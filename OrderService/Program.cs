@@ -1,15 +1,32 @@
-﻿using MassTransit;
-using MassTransit.Futures.Contracts;
-using Microsoft.AspNetCore.Http.HttpResults;
-using RabbitMQ.Client;
-using System.Diagnostics.Metrics;
+﻿// OrderService/Program.cs
+
+using MassTransit;
+using Microsoft.EntityFrameworkCore;
+using OrderService.Data;
+using System;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ── Services ──────────────────────────────────────────────────
-builder.Services.AddControllers();  // ← enables controllers
+// ── Controllers + Swagger ─────────────────────────────────────
+builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+// ── CORS — allow Next.js frontend ────────────────────────────
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowNextJs", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:3000")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
+// ── SQL Server (Entity Framework Core) ───────────────────────
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // ── MassTransit + RabbitMQ ────────────────────────────────────
 builder.Services.AddMassTransit(x =>
@@ -26,10 +43,17 @@ builder.Services.AddMassTransit(x =>
 
 var app = builder.Build();
 
+// ── Auto-create DB on startup ─────────────────────────────────
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.EnsureCreated(); // creates DB + tables if they don't exist
+}
+
 // ── Middleware ────────────────────────────────────────────────
 app.UseSwagger();
 app.UseSwaggerUI();
-
-app.MapControllers();  // ← maps controller routes
+app.UseCors("AllowNextJs");
+app.MapControllers();
 
 app.Run();
