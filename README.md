@@ -1,4 +1,8 @@
 # 🐇 Order Notification System
+
+![Image](https://github.com/user-attachments/assets/0654c34d-ba1f-477d-8754-c178e28a16f6)
+
+
 ### Learning Project: Microservices + RabbitMQ + MassTransit + ASP.NET 8
 
 ---
